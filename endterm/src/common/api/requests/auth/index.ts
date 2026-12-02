@@ -2,8 +2,7 @@ import { getApps, initializeApp } from 'firebase/app'
 import {
   browserLocalPersistence,
   createUserWithEmailAndPassword,
-  getAuth,
-  setPersistence,
+  initializeAuth,
   signInWithEmailAndPassword,
 } from 'firebase/auth'
 import type { Auth } from 'firebase/auth'
@@ -27,8 +26,10 @@ export function getPersistentAuth(): Promise<Auth> {
   }
   ready ??= (async () => {
     const app = getApps().find(({ name }) => name === appName) ?? initializeApp(configuration, appName)
-    const auth = getAuth(app)
-    await setPersistence(auth, browserLocalPersistence)
+    // Choose storage at initialization. Moving an existing session between stores
+    // can emit a transient sign-out in a second tab.
+    const auth = initializeAuth(app, { persistence: browserLocalPersistence })
+    await auth.authStateReady()
     return auth
   })().catch((error) => {
     ready = undefined

@@ -46,8 +46,6 @@ test('requires text matches and sends each selected filter and all metadata sort
     pagination: { total: 0, total_pages: 0 },
   })))
   const params = 'q=great+wave&origin=Japan&artist=31492&technique=woodblock+print&style=Japanese+(culture+or+style)&period=1800&page=2&size=20'
-  const signal = new AbortController().signal
-
   const sorts = {
     oldest: { date_start: 'asc' },
     newest: { date_start: 'desc' },
@@ -56,12 +54,15 @@ test('requires text matches and sends each selected filter and all metadata sort
 
   for (const [sort, order] of Object.entries(sorts)) {
     const state = search.parsePrintSearch(new URLSearchParams(`${params}&sort=${sort}`))
-    await prints.getPrints(state, signal)
+    const controller = new AbortController()
+    await prints.getPrints(state, controller.signal)
 
     const [url, options] = mock.mock.calls.at(-1).arguments
     assert.equal(url.origin, 'https://api.artic.edu')
     assert.equal(url.pathname, '/api/v1/artworks/search')
-    assert.equal(options.signal, signal)
+    assert.equal(options.signal.aborted, false)
+    controller.abort()
+    assert.equal(options.signal.reason, controller.signal.reason)
 
     const payload = JSON.parse(url.searchParams.get('params'))
     assert.equal(payload.page, 2)
@@ -99,13 +100,14 @@ test('loads print details separately and rejects records outside the archive', a
 test('loads the artist’s date fields from the related agent endpoint', async (context) => {
   const record = { id: 31492, title: 'Katsushika Hokusai', birth_date: 1760, death_date: 1849 }
   const mock = context.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ data: record })))
-  const signal = new AbortController().signal
+  const controller = new AbortController()
 
-  assert.deepEqual(await prints.getArtist(record.id, signal), { ...record, source: 'live' })
+  assert.deepEqual(await prints.getArtist(record.id, controller.signal), { ...record, source: 'live' })
   const [url, options] = mock.mock.calls[0].arguments
   assert.equal(url.pathname, '/api/v1/agents/31492')
   assert.equal(url.searchParams.get('fields'), 'id,title,birth_date,death_date')
-  assert.equal(options.signal, signal)
+  controller.abort()
+  assert.equal(options.signal.reason, controller.signal.reason)
 })
 
 test('falls back to the real snapshot, filtering and sorting before pagination', async (context) => {

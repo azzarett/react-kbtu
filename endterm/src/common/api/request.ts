@@ -17,13 +17,18 @@ export async function request(
 ): Promise<unknown> {
   const url = new URL(path, apiBase)
   url.search = new URLSearchParams(params).toString()
-  const response = await fetch(url, {
-    signal,
-    credentials: 'omit',
-    headers: { Accept: 'application/json' },
-  })
-
-  if (!response.ok) throw new ApiError(response.status)
-
-  return response.json()
+  const timeout = AbortSignal.timeout(8000)
+  try {
+    const response = await fetch(url, {
+      signal: AbortSignal.any([signal, timeout]),
+      credentials: 'omit',
+      headers: { Accept: 'application/json' },
+    })
+    if (!response.ok) throw new ApiError(response.status)
+    return await response.json()
+  } catch (error) {
+    signal.throwIfAborted()
+    if (timeout.aborted) throw new ApiError(504)
+    throw error
+  }
 }
