@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { getPrints, printQueryKeys, printResultWindow, type PrintSearch } from '@/common/api/requests/prints'
 import { useDebouncedValue } from '@/common/hooks/use-debounced-value'
 import { catalogFilters, parsePrintSearch, searchText, serializePrintSearch } from './catalog-search'
@@ -8,11 +8,15 @@ import { catalogFilters, parsePrintSearch, searchText, serializePrintSearch } fr
 export function useCatalogFlow() {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
+  const navigation = useNavigationType()
   const search = parsePrintSearch(params)
   const [draft, setDraft] = useState<{ key: string; text: string }>()
-  if (draft && draft.key !== location.key) setDraft(undefined)
-
-  const currentDraft = draft?.key === location.key ? draft : undefined
+  // Back/Forward restores the address bar. A pending filter or Clear navigation
+  // must preserve text the user has already started typing into the next search.
+  const restoredFromHistory = navigation === 'POP' && draft?.key !== location.key
+  const committed = draft?.key !== location.key && draft?.text.trim() === search.q
+  const currentDraft = restoredFromHistory || committed ? undefined : draft
+  if (draft && !currentDraft) setDraft(undefined)
   const debouncedDraft = useDebouncedValue(currentDraft, 350)
   const draftText = searchText.catch('').parse(currentDraft?.text ?? search.q)
   const isSearchPending = draftText !== search.q
