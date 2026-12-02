@@ -1,0 +1,59 @@
+.frame {
+  position: relative;
+}
+
+.figure {
+  margin: 0;
+}
+
+.figure figcaption {
+  margin-top: 0.55rem;
+  color: #514f41;
+  font-size: 0.75rem;
+}
+
+.referenceLabel {
+  position: absolute;
+  bottom: 0.3rem;
+  left: 0.3rem;
+  padding: 0.2rem 0.45rem;
+  color: #292825;
+  background: #f9f6ec;
+  font-size: 0.7rem;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.fallback {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  overflow: hidden;
+  color: #292825;
+  background: #ded8c9;
+}
+
+.preview {
+  position: absolute;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.6;
+  filter: blur(12px);
+  transform: scale(1.15);
+}
+
+.fallback span {
+  padding: 0.3rem 0.6rem;
+  background: #f9f6ec;
+  font-size: 0.75rem;
+}
